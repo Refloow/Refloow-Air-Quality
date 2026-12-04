@@ -1,4 +1,4 @@
-# Refloow-AirQuality
+# Refloow-Air-Quality
 Hyper-Local Sensor Telemetry Hub - Professional Air quality sensor monitoring dashboard with deep analytics, historical insights &amp; data visualization 
 
 > Software is currently in beta testing and will be released ones everything is completed
