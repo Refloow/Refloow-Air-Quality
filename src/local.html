@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Refloow Air Quality — Local City Air Quality</title>
+    <script src="vendor/chart.js"></script>
+    <link rel="stylesheet" href="titlebar.css">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #0d0d0f;
+            color: #f1f5f9;
+            margin: 0;
+            padding: 28px;
+            overflow-x: hidden;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-bottom: 22px;
+            border-bottom: 1px solid #1e293b;
+            padding-bottom: 16px;
+        }
+        .top-bar h1 { margin: 0; font-size: 24px; }
+        .top-sub { font-size: 13px; color: #94a3b8; margin-top: 3px; }
+
+        .search-area { position: relative; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .search-box-wrap { position: relative; width: 295px; }
+        .search-input {
+            width: 100%; padding: 9px 12px; border-radius: 8px;
+            border: 1px solid #334155; background: #16161a; color: #f8fafc;
+            font-size: 13px; outline: none;
+        }
+        .search-input:focus { border-color: #3b82f6; }
+
+        .search-results {
+            display: none; position: absolute; top: calc(100% + 6px); left: 0; right: 0;
+            background: #16161a; border: 1px solid #334155; border-radius: 8px;
+            box-shadow: 0 12px 28px rgba(0,0,0,0.6); z-index: 500; overflow: hidden;
+            max-height: 280px; overflow-y: auto;
+        }
+        .search-results.open { display: block; }
+        .search-item {
+            padding: 10px 12px; cursor: pointer; font-size: 13px; border-bottom: 1px solid #232329;
+            display: flex; justify-content: space-between; gap: 8px;
+        }
+        .search-item:last-child { border-bottom: none; }
+        .search-item:hover { background: #1e293b; }
+        .search-country { color: #64748b; font-size: 12px; }
+
+        .btn {
+            background: #1e293b; color: #cbd5e1; border: 1px solid #334155;
+            padding: 9px 14px; border-radius: 8px; cursor: pointer;
+            font-weight: 600; font-size: 13px; transition: all 0.15s;
+        }
+        .btn:hover { background: #334155; color: #fff; }
+        .btn-primary { background: #2563eb; border-color: #3b82f6; color: #fff; }
+        .btn-primary:hover { background: #1d4ed8; }
+
+        /* Hero Grid */
+        .hero-grid {
+            display: grid;
+            grid-template-columns: 1.7fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .panel {
+            background: #16161a; border: 1px solid #27272a;
+            border-radius: 14px; padding: 22px; margin-bottom: 20px;
+        }
+        .hero-grid .panel { margin-bottom: 0; }
+        .panel h3 {
+            margin: 0 0 16px; font-size: 13px; color: #94a3b8;
+            text-transform: uppercase; letter-spacing: 1px;
+        }
+
+        .aqi-hero {
+            display: flex; gap: 22px; align-items: center; flex-wrap: wrap;
+        }
+        .aqi-circle {
+            width: 124px; height: 124px; border-radius: 22px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            flex-shrink: 0; box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+        }
+        .aqi-circle-num { font-size: 46px; font-weight: 800; line-height: 1; }
+        .aqi-circle-tag { font-size: 11px; font-weight: 700; text-transform: uppercase; margin-top: 4px; opacity: 0.85; letter-spacing: 1px; }
+
+        .aqi-details { flex: 1; min-width: 220px; }
+        .city-heading { font-size: 13px; color: #94a3b8; margin-bottom: 4px; }
+        .source-pill {
+            display: inline-flex; align-items: center; gap: 6px;
+            font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+            margin-bottom: 8px; border: 1px solid #27272a; background: #111115; color: #94a3b8;
+        }
+        .source-pill.live-sensors {
+            border-color: #10b98155; background: #10b98115; color: #34d399;
+        }
+        .source-pill.no-sensors {
+            border-color: #f59e0b55; background: #f59e0b15; color: #fbbf24;
+        }
+        .source-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+        .aqi-level-title { font-size: 26px; font-weight: 800; margin: 0 0 8px; }
+        .aqi-implication { font-size: 14px; color: #cbd5e1; line-height: 1.5; margin: 0 0 8px; }
+        .aqi-caution {
+            font-size: 13px; color: #e2e8f0; background: #111115;
+            border-left: 3px solid #3b82f6; padding: 9px 12px; border-radius: 0 6px 6px 0;
+        }
+
+        .advice-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 18px;
+        }
+        .advice-card {
+            background: #111115; border: 1px solid #232329; border-radius: 10px; padding: 12px;
+        }
+        .advice-title { font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.6px; }
+        .advice-status { font-size: 14px; font-weight: 700; margin-top: 5px; }
+
+        /* Weather Side Panel */
+        .weather-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+        }
+        .weather-item {
+            background: #111115; border: 1px solid #232329; border-radius: 10px; padding: 14px;
+        }
+        .w-label { font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.7px; }
+        .w-val { font-size: 22px; font-weight: 700; color: #f8fafc; margin-top: 4px; }
+        .w-sub { font-size: 11px; color: #64748b; margin-top: 3px; }
+
+        /* Particulate Breakdown Grid */
+        .pollutants-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+        }
+        .pol-card {
+            background: #111115; border: 1px solid #232329; border-radius: 12px; padding: 16px;
+            display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+        }
+        .pol-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+        .pol-name { font-size: 15px; font-weight: 700; color: #f8fafc; }
+        .pol-badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+        .pol-value { font-size: 26px; font-weight: 800; color: #fff; }
+        .pol-unit { font-size: 12px; color: #64748b; font-weight: 500; margin-left: 3px; }
+        .pol-spread { font-size: 11px; color: #64748b; margin-top: 4px; }
+        .pol-desc { font-size: 12px; color: #94a3b8; line-height: 1.45; margin: 0; }
+
+        /* Chart */
+/* Nearby Stations Compact Grid */
+        .stations-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 185px));
+            gap: 12px;
+        }
+        .station-tile {
+            background: #111115;
+            border: 1px solid #232329;
+            border-radius: 10px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            transition: transform 0.12s, border-color 0.12s;
+        }
+        .station-tile:hover {
+            transform: translateY(-2px);
+            border-color: #3b82f6;
+        }
+        .station-aqi-box {
+            height: 62px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            line-height: 1.05;
+        }
+        .station-aqi-num { font-size: 26px; font-weight: 800; }
+        .station-aqi-lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; opacity: 0.8; letter-spacing: 0.7px; margin-top: 2px; }
+        .station-meta-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+        }
+        .station-id { font-weight: 700; color: #e2e8f0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+        .station-dist { color: #94a3b8; font-size: 11px; }
+        .station-pm { font-size: 11px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .chart-empty {
+            height: 120px; display: flex; align-items: center; justify-content: center;
+            text-align: center; color: #64748b; font-size: 13px; background: #111115;
+            border: 1px dashed #27272a; border-radius: 10px; padding: 20px;
+        }
+
+        /* AQI Scale Reference */
+        .scale-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+        }
+        .scale-card {
+            background: #111115; border: 1px solid #232329; border-radius: 10px;
+            padding: 14px; border-top-width: 4px; transition: transform 0.15s;
+        }
+        .scale-card.current-tier {
+            background: #181c26; box-shadow: 0 0 0 1px #60a5fa;
+        }
+        .scale-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+        .scale-range { font-weight: 800; font-size: 14px; }
+        .scale-level { font-weight: 700; font-size: 13px; }
+        .scale-desc { font-size: 12px; color: #94a3b8; line-height: 1.45; margin: 0; }
+
+        .attribution-footer {
+            text-align: center; font-size: 12px; color: #64748b; padding: 4px 0 18px; line-height: 1.6;
+        }
+        .attribution-footer a { color: #60a5fa; text-decoration: none; }
+        .attribution-footer a:hover { text-decoration: underline; }
+
+        .status-msg {
+            text-align: center; padding: 50px 20px; background: #16161a;
+            border: 1px solid #27272a; border-radius: 14px; color: #94a3b8;
+        }
+
+        @media (max-width: 980px) {
+            .hero-grid { grid-template-columns: 1fr; }
+            .pollutants-grid, .scale-grid { grid-template-columns: repeat(2, 1fr); }
+            .advice-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 640px) {
+            .pollutants-grid, .scale-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <div>
+            <h1>Refloow Air Quality | Local View</h1>
+            <div class="top-sub" id="updated-line">Live outdoor air quality from real physical community sensors</div>
+        </div>
+        <div class="search-area">
+            <div class="search-box-wrap">
+                <input type="text" id="city-search" class="search-input" placeholder="Search city or enter lat, lon (e.g. 44.81, 20.46)...">
+                <div id="search-results" class="search-results"></div>
+            </div>
+            <button class="btn btn-primary" id="locate-btn" onclick="autoDetectCity()">My Location</button>
+            <button class="btn" onclick="refreshCurrentCity()" title="Refresh readings">↻</button>
+        </div>
+    </div>
+
+    <div id="loading-box" class="status-msg">
+        <h2 style="color:#f8fafc; margin-top:0;">Finding nearby outdoor air quality stations...</h2>
+        <p>You can search a city or type any <code>latitude, longitude</code> coordinates above.</p>
+    </div>
+
+    <div id="main-content" style="display:none;">
+        <!-- Hero AQI + Weather -->
+        <div class="hero-grid">
+            <div class="panel">
+                <div class="aqi-hero">
+                    <div class="aqi-circle" id="hero-circle">
+                        <span class="aqi-circle-num" id="hero-aqi">--</span>
+                        <span class="aqi-circle-tag">US AQI</span>
+                    </div>
+                    <div class="aqi-details">
+                        <div class="city-heading" id="hero-city">--</div>
+                        <div id="source-pill" class="source-pill"></div>
+                        <h2 class="aqi-level-title" id="hero-level">--</h2>
+                        <p class="aqi-implication" id="hero-implication">--</p>
+                        <div class="aqi-caution" id="hero-caution">--</div>
+                    </div>
+                </div>
+                <div class="advice-grid" id="advice-grid"></div>
+            </div>
+
+            <div class="panel">
+                <h3>Current Outdoor Weather</h3>
+                <div class="weather-grid">
+                    <div class="weather-item">
+                        <div class="w-label">Temperature</div>
+                        <div class="w-val" id="w-temp">--</div>
+                        <div class="w-sub">Outdoor air</div>
+                    </div>
+                    <div class="weather-item">
+                        <div class="w-label">Humidity</div>
+                        <div class="w-val" id="w-hum">--</div>
+                        <div class="w-sub" id="w-hum-note">--</div>
+                    </div>
+                    <div class="weather-item">
+                        <div class="w-label">Wind Speed</div>
+                        <div class="w-val" id="w-wind">--</div>
+                        <div class="w-sub" id="w-wind-note">Air dispersion</div>
+                    </div>
+                    <div class="weather-item">
+                        <div class="w-label">Pressure</div>
+                        <div class="w-val" id="w-press">--</div>
+                        <div class="w-sub">Sea-level hPa</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Measured Particulates Breakdown -->
+        <div class="panel">
+            <h3>Measured Airborne Particulates (Nearby Outdoor Stations)</h3>
+            <div class="pollutants-grid" id="pollutants-grid"></div>
+        </div>
+
+    <!-- Nearby Stations Grid -->
+        <div class="panel">
+            <h3 id="stations-chart-title">Nearby Outdoor Stations (Live US AQI)</h3>
+            <div class="stations-grid" id="stations-grid"></div>
+            <div class="chart-empty" id="chart-empty" style="display:none;">
+                No public outdoor Sensor.Community stations reported within 25 km of this location.<br>
+                Try searching a nearby larger city, or connect your own local sensor in Sensor Readings mode.
+            </div>
+        </div>
+
+        <!-- Interactive AQI Scale Guide -->
+        <div class="panel">
+            <h3>Understanding The AQI Scale (What Each Number Means)</h3>
+            <div class="scale-grid" id="scale-grid"></div>
+        </div>
+
+        <div class="attribution-footer">
+            Live outdoor station data by
+            <a href="https://sensor.community/" onclick="openExternalLink(event, this.href)">Sensor.Community</a>
+            (<a href="https://opendatacommons.org/licenses/dbcl/1-0/" onclick="openExternalLink(event, this.href)">DbCL 1.0</a> /
+            <a href="https://opendatacommons.org/licenses/odbl/1-0/" onclick="openExternalLink(event, this.href)">ODbL 1.0</a>)
+            &nbsp;•&nbsp;
+            Weather data by
+            <a href="https://www.met.no/en" onclick="openExternalLink(event, this.href)">MET Norway</a>
+            (<a href="https://creativecommons.org/licenses/by/4.0/" onclick="openExternalLink(event, this.href)">CC BY 4.0</a>)
+            &nbsp;•&nbsp;
+            IP location via <a href="https://www.geojs.io/" onclick="openExternalLink(event, this.href)">GeoJS</a>
+        </div>
+    </div>
+
+    <script>
+        // Built-in offline city coordinates (zero third-party geocoding APIs or restrictions)
+        const BUILTIN_CITIES = [
+            // Serbia & Balkans
+            ['Belgrade','Serbia',44.8125,20.4612], ['Novi Sad','Serbia',45.2671,19.8335],
+            ['Niš','Serbia',43.3209,21.8958], ['Kragujevac','Serbia',44.0128,20.9114],
+            ['Subotica','Serbia',46.1005,19.6651], ['Pančevo','Serbia',44.8708,20.6403],
+            ['Kovin','Serbia',44.7475,20.9767], ['Smederevo','Serbia',44.6628,20.9300],
+            ['Zrenjanin','Serbia',45.3816,20.3861], ['Čačak','Serbia',43.8914,20.3497],
+            ['Valjevo','Serbia',44.2751,19.8982], ['Užice','Serbia',43.8586,19.8488],
+            ['Kraljevo','Serbia',43.7258,20.6894], ['Šabac','Serbia',44.7467,19.6900],
+            ['Leskovac','Serbia',42.9981,21.9461], ['Novi Pazar','Serbia',43.1367,20.5122],
+            ['Sarajevo','Bosnia and Herzegovina',43.8563,18.4131], ['Banja Luka','Bosnia and Herzegovina',44.7722,17.1910],
+            ['Tuzla','Bosnia and Herzegovina',44.5384,18.6671], ['Mostar','Bosnia and Herzegovina',43.3438,17.8078],
+            ['Zagreb','Croatia',45.8150,15.9819], ['Split','Croatia',43.5081,16.4402],
+            ['Rijeka','Croatia',45.3271,14.4422], ['Osijek','Croatia',45.5550,18.6955],
+            ['Ljubljana','Slovenia',46.0569,14.5058], ['Maribor','Slovenia',46.5547,15.6459],
+            ['Podgorica','Montenegro',42.4304,19.2594], ['Skopje','North Macedonia',41.9981,21.4254],
+            ['Bitola','North Macedonia',41.0297,21.3292], ['Tirana','Albania',41.3275,19.8187],
+            ['Pristina','Kosovo',42.6629,21.1655], ['Sofia','Bulgaria',42.6977,23.3219],
+            ['Plovdiv','Bulgaria',42.1354,24.7453], ['Varna','Bulgaria',43.2141,27.9147],
+            ['Bucharest','Romania',44.4268,26.1025], ['Cluj-Napoca','Romania',46.7712,23.6236],
+            ['Timișoara','Romania',45.7489,21.2087], ['Iași','Romania',47.1585,27.6014],
+            ['Athens','Greece',37.9838,23.7275], ['Thessaloniki','Greece',40.6401,22.9444],
+            // Central & Western Europe
+            ['Vienna','Austria',48.2082,16.3738], ['Graz','Austria',47.0707,15.4395],
+            ['Salzburg','Austria',47.8095,13.0550], ['Budapest','Hungary',47.4979,19.0402],
+            ['Prague','Czechia',50.0755,14.4378], ['Brno','Czechia',49.1951,16.6068],
+            ['Bratislava','Slovakia',48.1486,17.1077], ['Warsaw','Poland',52.2297,21.0122],
+            ['Kraków','Poland',50.0647,19.9450], ['Wrocław','Poland',51.1079,17.0385],
+            ['Gdańsk','Poland',54.3520,18.6466], ['Poznań','Poland',52.4064,16.9252],
+            ['Berlin','Germany',52.5200,13.4050], ['Munich','Germany',48.1351,11.5820],
+            ['Hamburg','Germany',53.5511,9.9937], ['Stuttgart','Germany',48.7758,9.1829],
+            ['Frankfurt','Germany',50.1109,8.6821], ['Cologne','Germany',50.9375,6.9603],
+            ['Düsseldorf','Germany',51.2277,6.7735], ['Leipzig','Germany',51.3397,12.3731],
+            ['Zurich','Switzerland',47.3769,8.5417], ['Geneva','Switzerland',46.2044,6.1432],
+            ['Basel','Switzerland',47.5596,7.5886], ['Amsterdam','Netherlands',52.3676,4.9041],
+            ['Rotterdam','Netherlands',51.9244,4.4777], ['Utrecht','Netherlands',52.0907,5.1214],
+            ['Brussels','Belgium',50.8503,4.3517], ['Antwerp','Belgium',51.2194,4.4025],
+            ['Ghent','Belgium',51.0543,3.7174], ['Luxembourg','Luxembourg',49.6116,6.1319],
+            ['Paris','France',48.8566,2.3522], ['Lyon','France',45.7640,4.8357],
+            ['Marseille','France',43.2965,5.3698], ['Toulouse','France',43.6047,1.4442],
+            ['Strasbourg','France',48.5734,7.7521], ['London','United Kingdom',51.5072,-0.1276],
+            ['Manchester','United Kingdom',53.4808,-2.2426], ['Birmingham','United Kingdom',52.4862,-1.8904],
+            ['Edinburgh','United Kingdom',55.9533,-3.1883], ['Bristol','United Kingdom',51.4545,-2.5879],
+            ['Dublin','Ireland',53.3498,-6.2603], ['Madrid','Spain',40.4168,-3.7038],
+            ['Barcelona','Spain',41.3874,2.1686], ['Valencia','Spain',39.4699,-0.3763],
+            ['Lisbon','Portugal',38.7223,-9.1393], ['Porto','Portugal',41.1579,-8.6291],
+            ['Rome','Italy',41.9028,12.4964], ['Milan','Italy',45.4642,9.1900],
+            ['Turin','Italy',45.0703,7.6869], ['Bologna','Italy',44.4949,11.3426],
+            ['Naples','Italy',40.8518,14.2681],
+            // Northern & Eastern Europe
+            ['Stockholm','Sweden',59.3293,18.0686], ['Gothenburg','Sweden',57.7089,11.9746],
+            ['Oslo','Norway',59.9139,10.7522], ['Bergen','Norway',60.3913,5.3221],
+            ['Copenhagen','Denmark',55.6761,12.5683], ['Helsinki','Finland',60.1699,24.9384],
+            ['Tallinn','Estonia',59.4370,24.7536], ['Riga','Latvia',56.9496,24.1052],
+            ['Vilnius','Lithuania',54.6872,25.2797], ['Kyiv','Ukraine',50.4501,30.5234],
+            ['Lviv','Ukraine',49.8397,24.0297], ['Istanbul','Turkey',41.0082,28.9784],
+            ['Ankara','Turkey',39.9334,32.8597],
+            // Americas, Asia, Africa & Oceania
+            ['New York','United States',40.7128,-74.0060], ['Los Angeles','United States',34.0522,-118.2437],
+            ['Chicago','United States',41.8781,-87.6298], ['San Francisco','United States',37.7749,-122.4194],
+            ['Seattle','United States',47.6062,-122.3321], ['Boston','United States',42.3601,-71.0589],
+            ['Austin','United States',30.2672,-97.7431], ['Denver','United States',39.7392,-104.9903],
+            ['Toronto','Canada',43.6532,-79.3832], ['Vancouver','Canada',49.2827,-123.1207],
+            ['Montreal','Canada',45.5017,-73.5673], ['Mexico City','Mexico',19.4326,-99.1332],
+            ['São Paulo','Brazil',-23.5505,-46.6333], ['Buenos Aires','Argentina',-34.6037,-58.3816],
+            ['Santiago','Chile',-33.4489,-70.6693], ['Bogotá','Colombia',4.7110,-74.0721],
+            ['Tokyo','Japan',35.6762,139.6503], ['Osaka','Japan',34.6937,135.5023],
+            ['Seoul','South Korea',37.5665,126.9780], ['Taipei','Taiwan',25.0330,121.5654],
+            ['Singapore','Singapore',1.3521,103.8198], ['Bangkok','Thailand',13.7563,100.5018],
+            ['New Delhi','India',28.6139,77.2090], ['Mumbai','India',19.0760,72.8777],
+            ['Bengaluru','India',12.9716,77.5946], ['Dubai','UAE',25.2048,55.2708],
+            ['Cairo','Egypt',30.0444,31.2357], ['Cape Town','South Africa',-33.9249,18.4241],
+            ['Johannesburg','South Africa',-26.2041,28.0473], ['Nairobi','Kenya',-1.2921,36.8219],
+            ['Sydney','Australia',-33.8688,151.2093], ['Melbourne','Australia',-37.8136,144.9631],
+            ['Auckland','New Zealand',-36.8509,174.7645]
+        ].map(([name, country, latitude, longitude]) => ({ name, country, latitude, longitude }));
+
+        const AQI_TIERS = [
+            {
+                min: 0, max: 50, level: 'Good', bg: '#10b981', fg: '#052e16',
+                implication: 'Air quality is considered satisfactory, and air pollution poses little or no risk.',
+                caution: 'No precautions needed — great conditions for outdoor activities and ventilating your home.',
+                advice: { exercise: ['Safe', '#34d399'], windows: ['Open Freely', '#34d399'], mask: ['Not Needed', '#34d399'], sensitive: ['Low Risk', '#34d399'] }
+            },
+            {
+                min: 51, max: 100, level: 'Moderate', bg: '#facc15', fg: '#111827',
+                implication: 'Air quality is acceptable; however, some pollutants may pose a moderate health concern for a very small number of unusually sensitive people.',
+                caution: 'Active children and adults, and people with respiratory disease such as asthma, should limit prolonged outdoor exertion.',
+                advice: { exercise: ['Generally Safe', '#facc15'], windows: ['Okay to Open', '#34d399'], mask: ['Optional', '#94a3b8'], sensitive: ['Watch Symptoms', '#facc15'] }
+            },
+            {
+                min: 101, max: 150, level: 'Unhealthy for Sensitive Groups', bg: '#f97316', fg: '#111827',
+                implication: 'Members of sensitive groups may experience health effects. The general public is not likely to be affected.',
+                caution: 'Active children and adults, and people with asthma or heart/lung disease, should limit prolonged outdoor exertion.',
+                advice: { exercise: ['Reduce Intensity', '#fb923c'], windows: ['Keep Brief', '#fb923c'], mask: ['For Sensitive', '#fb923c'], sensitive: ['Limit Outdoors', '#f87171'] }
+            },
+            {
+                min: 151, max: 200, level: 'Unhealthy', bg: '#ef4444', fg: '#ffffff',
+                implication: 'Everyone may begin to experience health effects; members of sensitive groups may experience more serious health effects.',
+                caution: 'Sensitive groups should avoid prolonged outdoor exertion; everyone else, especially children, should limit prolonged outdoor exertion.',
+                advice: { exercise: ['Move Indoors', '#f87171'], windows: ['Keep Closed', '#f87171'], mask: ['Recommended (N95)', '#f87171'], sensitive: ['Stay Indoors', '#ef4444'] }
+            },
+            {
+                min: 201, max: 300, level: 'Very Unhealthy', bg: '#8b5cf6', fg: '#ffffff',
+                implication: 'Health warnings of emergency conditions. The entire population is more likely to be affected.',
+                caution: 'Active children and adults, and people with respiratory disease, should avoid all outdoor exertion; everyone else should limit outdoor exertion.',
+                advice: { exercise: ['Avoid Outdoors', '#c084fc'], windows: ['Keep Sealed', '#c084fc'], mask: ['Wear N95/FFP2', '#c084fc'], sensitive: ['Avoid Exposure', '#c084fc'] }
+            },
+            {
+                min: 301, max: 9999, level: 'Hazardous', bg: '#7e0023', fg: '#ffffff',
+                implication: 'Health alert: everyone may experience more serious health effects.',
+                caution: 'Everyone should avoid all outdoor physical exertion and run indoor air filtration if available.',
+                advice: { exercise: ['Do Not Go Out', '#f43f5e'], windows: ['Seal Windows', '#f43f5e'], mask: ['FFP2 / N95 Essential', '#f43f5e'], sensitive: ['Emergency Alert', '#f43f5e'] }
+            }
+        ];
+
+        const PARTICULATE_META = [
+            {
+                key: 'pm2_5', minKey: 'pm2_5_min', maxKey: 'pm2_5_max',
+                name: 'PM2.5 — Fine Particles', unit: 'µg/m³',
+                thresholds: [12, 35.4, 55.4],
+                desc: 'Tiny airborne particles smaller than 2.5 microns from traffic exhaust, heating smoke, and industry. Small enough to enter deep lung tissue and the bloodstream.'
+            },
+            {
+                key: 'pm10', minKey: 'pm10_min', maxKey: 'pm10_max',
+                name: 'PM10 — Coarse Dust', unit: 'µg/m³',
+                thresholds: [54, 154, 254],
+                desc: 'Larger inhalable particles including road dust, construction debris, pollen, and mold spores that irritate the eyes, nose, and upper airways.'
+            },
+            {
+                key: 'pm1_0', minKey: null, maxKey: null,
+                name: 'PM1.0 — Ultrafine Particles', unit: 'µg/m³',
+                thresholds: [10, 25, 45],
+                desc: 'Ultrafine combustion aerosols reported by PMS-series outdoor stations. Not all Sensor.Community boxes measure PM1.0 (SDS011 units report PM2.5 & PM10 only).'
+            }
+        ];
+
+        let currentCity = null;
+        let stationsChart = null;
+
+        const isDesktop = window.location.protocol === 'file:';
+        const baseUrl = isDesktop ? 'http://localhost:5000' : '';
+
+        function openExternalLink(e, url) {
+            e.preventDefault();
+            try {
+                if (typeof require === 'function') {
+                    require('electron').shell.openExternal(url);
+                    return;
+                }
+            } catch (_) {}
+            window.open(url, '_blank', 'noopener,noreferrer');
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+        }
+
+        function normalizeText(str) {
+            return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        }
+
+        function getTier(aqi) {
+            const val = Number(aqi) || 0;
+            return AQI_TIERS.find(t => val >= t.min && val <= t.max) || AQI_TIERS[0];
+        }
+
+        function getPollutantLevel(val, [low, mod, high]) {
+            if (val == null || isNaN(val)) return { text: 'Not Reported', bg: '#27272a', fg: '#94a3b8' };
+            if (val <= low)  return { text: 'Low', bg: '#10b98122', fg: '#34d399' };
+            if (val <= mod)  return { text: 'Moderate', bg: '#facc1522', fg: '#facc15' };
+            if (val <= high) return { text: 'Elevated', bg: '#f9731622', fg: '#fb923c' };
+            return { text: 'High', bg: '#ef444422', fg: '#f87171' };
+        }
+
+        async function loadCityData(city) {
+            currentCity = city;
+            localStorage.setItem('refloow_local_city', JSON.stringify(city));
+
+            document.getElementById('loading-box').style.display = 'block';
+            document.getElementById('loading-box').innerHTML = `<h2 style="color:#f8fafc; margin-top:0;">Loading live outdoor sensors for ${escapeHtml(city.name)}...</h2>`;
+            document.getElementById('main-content').style.display = 'none';
+
+            try {
+                const scUrl = `${baseUrl}/api/public-sensors?lat=${city.latitude}&lon=${city.longitude}`;
+                const wxUrl = `${baseUrl}/api/public-weather?lat=${city.latitude}&lon=${city.longitude}`;
+
+                const [scRes, wxRes] = await Promise.all([
+                    fetch(scUrl).catch(() => null),
+                    fetch(wxUrl).catch(() => null)
+                ]);
+
+                const scData = (scRes && scRes.ok) ? await scRes.json().catch(() => null) : null;
+                const wxData = (wxRes && wxRes.ok) ? await wxRes.json().catch(() => null) : null;
+
+                renderCityDashboard(city, scData, wxData);
+
+                document.getElementById('loading-box').style.display = 'none';
+                document.getElementById('main-content').style.display = 'block';
+            } catch (err) {
+                document.getElementById('loading-box').innerHTML = `
+                    <h2 style="color:#f87171; margin-top:0;">Could not reach local backend</h2>
+                    <p>${escapeHtml(err.message)} Make sure the app backend is running and you are online.</p>
+                `;
+            }
+        }
+
+        function renderCityDashboard(city, scData, wxData) {
+            const hasLiveSensors = Boolean(scData && scData.found);
+            const cityLabel = [city.name, city.country].filter(Boolean).join(', ');
+            document.getElementById('updated-line').innerText = `${cityLabel} (${Number(city.latitude).toFixed(2)}, ${Number(city.longitude).toFixed(2)}) • Updated ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+
+            const circle = document.getElementById('hero-circle');
+            const pill = document.getElementById('source-pill');
+            let activeTierLevel = null;
+
+            if (hasLiveSensors) {
+                const aqi = Math.round(scData.us_aqi);
+                const tier = getTier(aqi);
+                activeTierLevel = tier.level;
+
+                const stWord = scData.station_count === 1 ? 'station' : 'stations';
+                pill.className = 'source-pill live-sensors';
+                pill.innerHTML = `<span class="source-dot"></span> Live median from ${scData.station_count} outdoor Sensor.Community ${stWord} (within ${scData.radius_km} km)`;
+
+                circle.style.backgroundColor = tier.bg;
+                circle.style.color = tier.fg;
+                document.getElementById('hero-aqi').innerText = aqi;
+                document.getElementById('hero-city').innerText = cityLabel;
+                document.getElementById('hero-level').innerText = tier.level;
+                document.getElementById('hero-level').style.color = tier.bg === '#7e0023' ? '#f43f5e' : tier.bg;
+                document.getElementById('hero-implication').innerText = tier.implication;
+                document.getElementById('hero-caution').innerText = tier.caution;
+                document.getElementById('hero-caution').style.borderLeftColor = tier.bg;
+
+                const adv = tier.advice;
+                document.getElementById('advice-grid').innerHTML = [
+                    ['Outdoor Exercise', adv.exercise],
+                    ['Open Windows', adv.windows],
+                    ['Mask Advice', adv.mask],
+                    ['Sensitive Groups', adv.sensitive]
+                ].map(([title, [status, color]]) => `
+                    <div class="advice-card">
+                        <div class="advice-title">${title}</div>
+                        <div class="advice-status" style="color:${color}">${status}</div>
+                    </div>
+                `).join('');
+            } else {
+                pill.className = 'source-pill no-sensors';
+                pill.innerHTML = `<span class="source-dot"></span> No outdoor Sensor.Community stations reporting within 25 km`;
+
+                circle.style.backgroundColor = '#27272a';
+                circle.style.color = '#94a3b8';
+                document.getElementById('hero-aqi').innerText = '--';
+                document.getElementById('hero-city').innerText = cityLabel;
+                document.getElementById('hero-level').innerText = 'No Nearby Public Stations';
+                document.getElementById('hero-level').style.color = '#fbbf24';
+                document.getElementById('hero-implication').innerText = 'Refloow Air Quality displays real physical outdoor measurements from the open Sensor.Community network rather than restricted modeled estimates.';
+                document.getElementById('hero-caution').innerText = 'Try selecting a nearby city with active stations, or switch to Sensor Readings mode to monitor your own hardware.';
+                document.getElementById('hero-caution').style.borderLeftColor = '#f59e0b';
+                document.getElementById('advice-grid').innerHTML = '';
+            }
+
+            // Weather (MET Norway — CC BY 4.0)
+            const hasWx = Boolean(wxData && wxData.found);
+            document.getElementById('w-temp').innerText = (hasWx && wxData.temperature != null) ? `${wxData.temperature.toFixed(1)} °C` : '--';
+            document.getElementById('w-hum').innerText = (hasWx && wxData.humidity != null) ? `${Math.round(wxData.humidity)} %` : '--';
+            const hVal = hasWx ? wxData.humidity : null;
+            document.getElementById('w-hum-note').innerText = hVal == null ? '--' : (hVal < 30 ? 'Dry air' : hVal <= 60 ? 'Comfortable range' : 'Humid conditions');
+            document.getElementById('w-wind').innerText = (hasWx && wxData.wind_kmh != null) ? `${wxData.wind_kmh.toFixed(1)} km/h` : '--';
+            const wVal = hasWx ? wxData.wind_kmh : null;
+            document.getElementById('w-wind-note').innerText = wVal == null ? 'Air dispersion' : (wVal < 5 ? 'Calm — pollution can trap' : wVal < 18 ? 'Light breeze' : 'Strong — disperses smog');
+            document.getElementById('w-press').innerText = (hasWx && wxData.pressure != null) ? `${Math.round(wxData.pressure)} hPa` : '--';
+
+            // Measured Particulates Breakdown
+            document.getElementById('pollutants-grid').innerHTML = PARTICULATE_META.map(p => {
+                const val = hasLiveSensors ? scData[p.key] : null;
+                const minV = (hasLiveSensors && p.minKey) ? scData[p.minKey] : null;
+                const maxV = (hasLiveSensors && p.maxKey) ? scData[p.maxKey] : null;
+                const lvl = getPollutantLevel(val, p.thresholds);
+                const formatted = val == null ? '--' : (val >= 100 ? Math.round(val) : val.toFixed(1));
+                const spreadLine = (minV != null && maxV != null && scData.station_count > 1)
+                    ? `Range across stations: ${minV} – ${maxV} ${p.unit}`
+                    : (val != null ? 'Live physical measurement' : 'No sensors reporting this metric nearby');
+
+                return `
+                    <div class="pol-card">
+                        <div>
+                            <div class="pol-top">
+                                <span class="pol-name">${p.name}</span>
+                                <span class="pol-badge" style="background:${lvl.bg}; color:${lvl.fg};">${lvl.text}</span>
+                            </div>
+                            <div class="pol-value" style="margin-top:8px;">${formatted}<span class="pol-unit">${p.unit}</span></div>
+                            <div class="pol-spread">${spreadLine}</div>
+                        </div>
+                        <p class="pol-desc">${p.desc}</p>
+                    </div>
+                `;
+            }).join('');
+
+            // Nearby Stations Chart
+            renderStationsChart(hasLiveSensors ? scData.stations : [], scData?.radius_km);
+
+            // AQI Scale Reference
+            document.getElementById('scale-grid').innerHTML = AQI_TIERS.map(t => {
+                const isCurrent = t.level === activeTierLevel;
+                const rangeText = t.max >= 9999 ? '300+' : `${t.min} – ${t.max}`;
+                return `
+                    <div class="scale-card ${isCurrent ? 'current-tier' : ''}" style="border-top-color:${t.bg};">
+                        <div class="scale-head">
+                            <span class="scale-range" style="color:${t.bg === '#7e0023' ? '#f43f5e' : t.bg}">${rangeText}</span>
+                            <span class="scale-level">${t.level}${isCurrent ? ' • Now' : ''}</span>
+                        </div>
+                        <p class="scale-desc">${t.implication}</p>
+                    </div>
+                `;
+            }).join('');
+        }
+
+function renderStationsChart(stations, radiusKm) {
+            const grid = document.getElementById('stations-grid');
+            const empty = document.getElementById('chart-empty');
+            const title = document.getElementById('stations-chart-title');
+
+            if (!stations || !stations.length) {
+                grid.style.display = 'none';
+                grid.innerHTML = '';
+                empty.style.display = 'flex';
+                title.innerText = 'Nearby Outdoor Stations';
+                return;
+            }
+
+            grid.style.display = 'grid';
+            empty.style.display = 'none';
+            const stWord = stations.length === 1 ? 'Outdoor Station' : 'Outdoor Stations';
+            title.innerText = `Closest ${stations.length} ${stWord} (within ${radiusKm || 25} km) — Live US AQI`;
+
+            grid.innerHTML = stations.map(s => {
+                const tier = getTier(s.aqi);
+                const distText = s.distance_km != null ? `${s.distance_km} km` : '';
+                const pm10Text = s.pm10 != null ? ` • PM10 ${s.pm10}` : '';
+                const tip = `Station #${s.id}${distText ? ' (' + distText + ')' : ''}\nUS AQI: ${s.aqi} (${tier.level})\nPM2.5: ${s.pm2_5} µg/m³${s.pm10 != null ? '\nPM10: ' + s.pm10 + ' µg/m³' : ''}`;
+
+                return `
+                    <div class="station-tile" title="${escapeHtml(tip)}">
+                        <div class="station-aqi-box" style="background:${tier.bg}; color:${tier.fg};">
+                            <span class="station-aqi-num">${Math.round(s.aqi)}</span>
+                            <span class="station-aqi-lbl">US AQI</span>
+                        </div>
+                        <div class="station-meta-top">
+                            <span class="station-id">#${escapeHtml(s.id)}</span>
+                            <span class="station-dist">${escapeHtml(distText)}</span>
+                        </div>
+                        <div class="station-pm">PM2.5 ${s.pm2_5}${pm10Text} µg/m³</div>
+                    </div>
+                `;
+            }).join('');
+        }
+        // Offline City Search + Direct Coordinate Input (e.g. "44.75, 20.98")
+        const searchInput = document.getElementById('city-search');
+        const resultsBox = document.getElementById('search-results');
+
+        function parseCoordinates(text) {
+            const match = text.trim().match(/^(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)$/);
+            if (!match) return null;
+            const lat = parseFloat(match[1]);
+            const lon = parseFloat(match[2]);
+            if (lat < -90 || lat > 90 || lon < -180 || lon > 180) return null;
+            return { name: `Coordinates (${lat.toFixed(3)}, ${lon.toFixed(3)})`, country: '', latitude: lat, longitude: lon };
+        }
+
+        function updateSearchDropdown() {
+            const raw = searchInput.value.trim();
+            if (raw.length < 1) { resultsBox.classList.remove('open'); return; }
+
+            const coords = parseCoordinates(raw);
+            if (coords) {
+                resultsBox.innerHTML = `
+                    <div class="search-item" id="coord-pick">
+                        <span><strong>Use ${escapeHtml(coords.name)}</strong></span>
+                        <span class="search-country">Custom Location</span>
+                    </div>
+                `;
+                document.getElementById('coord-pick').addEventListener('click', () => {
+                    searchInput.value = '';
+                    resultsBox.classList.remove('open');
+                    loadCityData(coords);
+                });
+                resultsBox.classList.add('open');
+                return;
+            }
+
+            const q = normalizeText(raw);
+            const matches = BUILTIN_CITIES
+                .filter(c => normalizeText(c.name).includes(q) || normalizeText(c.country).includes(q))
+                .slice(0, 8);
+
+            if (!matches.length) {
+                resultsBox.innerHTML = `<div class="search-item" style="color:#64748b;cursor:default;">Not in built-in list — enter <strong>lat, lon</strong> directly (e.g. 44.75, 20.98)</div>`;
+            } else {
+                resultsBox.innerHTML = matches.map((c, idx) => `
+                    <div class="search-item" data-idx="${idx}">
+                        <span><strong>${escapeHtml(c.name)}</strong></span>
+                        <span class="search-country">${escapeHtml(c.country)}</span>
+                    </div>
+                `).join('');
+                resultsBox.querySelectorAll('.search-item[data-idx]').forEach(el => {
+                    el.addEventListener('click', () => {
+                        const chosen = matches[Number(el.dataset.idx)];
+                        searchInput.value = '';
+                        resultsBox.classList.remove('open');
+                        loadCityData(chosen);
+                    });
+                });
+            }
+            resultsBox.classList.add('open');
+        }
+
+        searchInput.addEventListener('input', updateSearchDropdown);
+        searchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                const coords = parseCoordinates(searchInput.value);
+                if (coords) {
+                    searchInput.value = '';
+                    resultsBox.classList.remove('open');
+                    loadCityData(coords);
+                } else {
+                    const first = resultsBox.querySelector('.search-item[data-idx]');
+                    if (first) first.click();
+                }
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.search-box-wrap')) resultsBox.classList.remove('open');
+        });
+
+        // Auto-detect city via GeoJS (no non-commercial restriction)
+        async function autoDetectCity() {
+            const btn = document.getElementById('locate-btn');
+            btn.disabled = true;
+            btn.innerText = 'Locating...';
+            try {
+                const r = await fetch('https://get.geojs.io/v1/ip/geo.json');
+                const d = await r.json();
+                if (d && d.latitude && d.longitude) {
+                    await loadCityData({
+                        name: d.city || 'Your Area',
+                        country: d.country || '',
+                        latitude: parseFloat(d.latitude),
+                        longitude: parseFloat(d.longitude)
+                    });
+                } else {
+                    throw new Error('Could not detect location automatically. Pick a city or enter coordinates above.');
+                }
+            } catch (err) {
+                document.getElementById('loading-box').style.display = 'block';
+                document.getElementById('loading-box').innerHTML = `<h2 style="color:#facc15; margin-top:0;">Select Your City Above</h2><p>${escapeHtml(err.message)}</p>`;
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'My Location';
+            }
+        }
+
+        function refreshCurrentCity() {
+            if (currentCity) loadCityData(currentCity);
+            else autoDetectCity();
+        }
+
+        (function initLocalMode() {
+            try {
+                const saved = JSON.parse(localStorage.getItem('refloow_local_city'));
+                if (saved && saved.latitude && saved.longitude) {
+                    loadCityData(saved);
+                    return;
+                }
+            } catch (_) {}
+            autoDetectCity();
+        })();
+    </script>
+    <script src="titlebar.js"></script>
+</body>
+</html>

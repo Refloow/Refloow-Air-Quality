@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Refloow Air Quality — Connected Sensors</title>
+    <link rel="stylesheet" href="titlebar.css">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #0d0d0f;
+            color: #f1f5f9;
+            margin: 0;
+            padding: 30px;
+            overflow-x: hidden;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-bottom: 24px;
+            border-bottom: 1px solid #1e293b;
+            padding-bottom: 16px;
+        }
+        .header-left { display: flex; align-items: center; gap: 14px; }
+        .header h1 { margin: 0; font-size: 24px; }
+        .count-badge {
+            background: #1e293b; color: #93c5fd; border: 1px solid #334155;
+            padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+        }
+
+        .btn {
+            background: #1e293b; color: #cbd5e1; border: 1px solid #334155;
+            padding: 8px 14px; border-radius: 6px; cursor: pointer;
+            font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 6px;
+            transition: all 0.15s;
+        }
+        .btn:hover { background: #334155; color: #fff; }
+        .btn.active-mask { border-color: #3b82f6; color: #93c5fd; background: #172554; }
+
+        .setup-bar {
+            background: #16161a; border: 1px solid #27272a; border-radius: 12px;
+            padding: 14px 18px; margin-bottom: 22px;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+        }
+        .setup-text { font-size: 13px; color: #94a3b8; }
+        .setup-text strong { color: #e2e8f0; }
+        .endpoint-pill {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: #0d0d0f; border: 1px solid #334155; border-radius: 6px;
+            padding: 6px 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 12px; color: #60a5fa; cursor: pointer;
+        }
+        .endpoint-pill:hover { border-color: #3b82f6; }
+
+        .sensors-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+            gap: 18px;
+        }
+
+        .sensor-card {
+            background: #16161a;
+            border: 1px solid #27272a;
+            border-radius: 14px;
+            padding: 20px;
+            cursor: pointer;
+            transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .sensor-card:hover {
+            transform: translateY(-2px);
+            border-color: #3b82f6;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        }
+        .sensor-card.is-selected {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 1px #3b82f644;
+        }
+
+        .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+        .card-title-wrap { min-width: 0; flex: 1; }
+        .card-name {
+            font-size: 18px; font-weight: 700; color: #f8fafc;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .card-sub {
+            font-size: 12px; color: #64748b; margin-top: 3px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+
+        .aqi-box {
+            min-width: 68px; text-align: center; padding: 8px 10px;
+            border-radius: 10px; font-weight: 800; line-height: 1.1;
+        }
+        .aqi-box .aqi-num { font-size: 22px; display: block; }
+        .aqi-box .aqi-lbl { font-size: 10px; text-transform: uppercase; opacity: 0.85; letter-spacing: 0.6px; }
+
+        .metrics-row {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+        }
+        .metric-chip {
+            background: #111115; border: 1px solid #232329; border-radius: 8px;
+            padding: 8px 10px; text-align: center;
+        }
+        .metric-k { font-size: 10px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
+        .metric-v { font-size: 14px; font-weight: 700; color: #e2e8f0; margin-top: 2px; }
+
+        .card-footer {
+            display: flex; justify-content: space-between; align-items: center;
+            border-top: 1px solid #232329; padding-top: 12px; font-size: 12px; color: #94a3b8;
+        }
+        .status-tag { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; }
+        .dot.online { background: #10b981; box-shadow: 0 0 6px #10b981; }
+
+        .card-actions { display: flex; gap: 8px; align-items: center; }
+        .rename-btn {
+            background: #1e293b; border: 1px solid #334155; color: #cbd5e1;
+            padding: 4px 10px; border-radius: 5px; font-size: 11px; font-weight: 600; cursor: pointer;
+        }
+        .rename-btn:hover { background: #334155; color: #fff; }
+        .open-hint { color: #60a5fa; font-weight: 600; }
+
+        .empty-box {
+            text-align: center; padding: 60px 20px; background: #16161a;
+            border: 1px dashed #334155; border-radius: 14px; color: #94a3b8;
+        }
+        .empty-box h2 { color: #f1f5f9; margin-top: 0; }
+
+        .modal-backdrop {
+            display: none; position: fixed; inset: 0; z-index: 9999;
+            background: rgba(0,0,0,0.72); backdrop-filter: blur(2px);
+            align-items: center; justify-content: center;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal-card {
+            background: #16161a; border: 1px solid #3b82f6; border-radius: 12px;
+            padding: 22px; width: 90%; max-width: 400px;
+        }
+        .modal-card h3 { margin: 0 0 8px; font-size: 16px; }
+        .modal-card p { margin: 0 0 14px; font-size: 12px; color: #94a3b8; }
+        .modal-input {
+            width: 100%; padding: 10px 12px; border-radius: 6px;
+            border: 1px solid #334155; background: #0d0d0f; color: #fff;
+            font-size: 14px; outline: none; margin-bottom: 14px;
+        }
+        .modal-input:focus { border-color: #3b82f6; }
+        .modal-btns { display: flex; justify-content: flex-end; gap: 8px; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="header-left">
+            <button class="btn" onclick="window.location.href='index.html'">← Back to Dashboard</button>
+            <h1>Connected Sensors</h1>
+            <span class="count-badge" id="sensor-count">0 Sensors</span>
+        </div>
+        <div style="display:flex; gap:8px;">
+            <button class="btn" id="privacy-toggle-btn" onclick="togglePrivacy()"></button>
+            <button class="btn" onclick="loadSensors()">↻ Refresh</button>
+        </div>
+    </div>
+
+    <div class="setup-bar">
+        <div class="setup-text" id="setup-note">
+            <strong>Auto-Discovery Active:</strong> Point any additional Sensor.Community / airRohr or custom sensor on your Wi-Fi to your PC's endpoint and it will appear here automatically.
+        </div>
+        <div id="endpoints-wrap" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+    </div>
+
+    <div id="sensors-grid" class="sensors-grid"></div>
+    <div id="empty-box" class="empty-box" style="display:none;">
+        <h2>No Local Sensors Detected Yet</h2>
+        <p>Configure your sensor's custom API target to the endpoint shown above.<br>As soon as the first packet arrives, your sensor card will appear automatically.</p>
+    </div>
+
+    <div class="modal-backdrop" id="rename-modal">
+        <div class="modal-card">
+            <h3>Rename Sensor</h3>
+            <p id="rename-subtitle">Give this sensor a friendly label (e.g. Balcony, Bedroom, Garage).</p>
+            <input type="text" id="rename-input" class="modal-input" maxlength="40" placeholder="Leave blank to use default ID">
+            <div class="modal-btns">
+                <button class="btn" onclick="closeRenameModal()">Cancel</button>
+                <button class="btn" style="background:#3b82f6;border-color:#2563eb;color:#fff;" onclick="saveRename()">Save Name</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const isDesktop = window.location.protocol === 'file:';
+        const baseUrl = isDesktop ? 'http://localhost:5000' : '';
+
+        let sensorsCache = [];
+        let renamingSensorId = null;
+
+        const EYE_OPEN = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+        const EYE_OFF  = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+        }
+
+        function isMasked() {
+            return localStorage.getItem('refloow_privacy_mask') === '1';
+        }
+
+        function togglePrivacy() {
+            localStorage.setItem('refloow_privacy_mask', isMasked() ? '0' : '1');
+            updatePrivacyButton();
+            renderSensors();
+        }
+
+        function updatePrivacyButton() {
+            const btn = document.getElementById('privacy-toggle-btn');
+            const masked = isMasked();
+            btn.classList.toggle('active-mask', masked);
+            btn.innerHTML = masked ? `${EYE_OFF} IDs Hidden` : `${EYE_OPEN} Hide IDs`;
+        }
+
+        function getAqiBadgeStyle(aqi) {
+            if (aqi == null) return { bg: '#27272a', fg: '#94a3b8' };
+            if (aqi <= 50)   return { bg: '#10b981', fg: '#052e16' };
+            if (aqi <= 100)  return { bg: '#facc15', fg: '#111827' };
+            if (aqi <= 150)  return { bg: '#f97316', fg: '#111827' };
+            if (aqi <= 200)  return { bg: '#ef4444', fg: '#ffffff' };
+            if (aqi <= 300)  return { bg: '#8b5cf6', fg: '#ffffff' };
+            return { bg: '#7e0023', fg: '#ffffff' };
+        }
+
+        function formatRelativeTime(sqliteTs) {
+            if (!sqliteTs) return 'Never';
+            const ms = Date.now() - new Date(sqliteTs.replace(' ', 'T') + 'Z').getTime();
+            if (ms < 60000) return `${Math.max(1, Math.floor(ms / 1000))}s ago`;
+            if (ms < 3600000) return `${Math.floor(ms / 60000)}m ago`;
+            if (ms < 86400000) return `${Math.floor(ms / 3600000)}h ago`;
+            return `${Math.floor(ms / 86400000)}d ago`;
+        }
+
+        async function loadSensors() {
+            try {
+                const res = await fetch(`${baseUrl}/api/sensors`);
+                const data = await res.json();
+                sensorsCache = data.sensors || [];
+
+                const epWrap = document.getElementById('endpoints-wrap');
+                epWrap.innerHTML = (data.endpoints || []).map(url => `
+                    <span class="endpoint-pill" onclick="copyEndpoint('${escapeHtml(url)}', this)" title="Click to copy endpoint URL">
+                        ${escapeHtml(url)} <span style="color:#94a3b8">📋</span>
+                    </span>
+                `).join('');
+
+                renderSensors();
+            } catch (err) {
+                console.error('Failed to load sensors:', err);
+            }
+        }
+
+        function copyEndpoint(url, el) {
+            navigator.clipboard?.writeText(url);
+            const orig = el.innerHTML;
+            el.innerHTML = 'Copied to clipboard ✓';
+            setTimeout(() => el.innerHTML = orig, 1400);
+        }
+
+        function selectSensor(sensorId) {
+            localStorage.setItem('refloow_selected_sensor', sensorId);
+            window.location.href = 'index.html';
+        }
+
+        function openRenameModal(e, sensorId) {
+            e.stopPropagation();
+            const found = sensorsCache.find(s => s.sensor_id === sensorId);
+            renamingSensorId = sensorId;
+            document.getElementById('rename-subtitle').innerText = isMasked()
+                ? 'Set a friendly label for this sensor.'
+                : `Sensor ID: ${sensorId}`;
+            document.getElementById('rename-input').value = found?.custom_name || '';
+            document.getElementById('rename-modal').classList.add('open');
+            setTimeout(() => document.getElementById('rename-input').focus(), 40);
+        }
+
+        function closeRenameModal() {
+            document.getElementById('rename-modal').classList.remove('open');
+            renamingSensorId = null;
+        }
+
+        async function saveRename() {
+            if (!renamingSensorId) return;
+            const custom_name = document.getElementById('rename-input').value.trim();
+            await fetch(`${baseUrl}/api/sensors/rename`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ sensor_id: renamingSensorId, custom_name })
+            });
+            closeRenameModal();
+            loadSensors();
+        }
+
+        function renderSensors() {
+            const grid = document.getElementById('sensors-grid');
+            const empty = document.getElementById('empty-box');
+            const countEl = document.getElementById('sensor-count');
+            const selectedId = localStorage.getItem('refloow_selected_sensor');
+            const masked = isMasked();
+
+            countEl.innerText = sensorsCache.length === 1 ? '1 Sensor Active' : `${sensorsCache.length} Sensors Detected`;
+
+            if (!sensorsCache.length) {
+                grid.innerHTML = '';
+                empty.style.display = 'block';
+                return;
+            }
+            empty.style.display = 'none';
+
+            grid.innerHTML = sensorsCache.map(s => {
+                const lastMs = s.last_seen ? new Date(s.last_seen.replace(' ', 'T') + 'Z').getTime() : 0;
+                const online = (Date.now() - lastMs) < 10 * 60 * 1000;
+                const badge = getAqiBadgeStyle(s.latest_aqi);
+                const title = masked ? '********' : (s.custom_name || s.sensor_id);
+                const sub = masked
+                    ? `ID Hidden • ${s.total_readings.toLocaleString()} readings`
+                    : `${s.custom_name ? s.sensor_id + ' • ' : ''}${s.ip_address || 'local'} • ${s.total_readings.toLocaleString()} readings`;
+
+                const isSelected = selectedId === s.sensor_id;
+
+                return `
+                    <div class="sensor-card ${isSelected ? 'is-selected' : ''}" onclick="selectSensor('${escapeHtml(s.sensor_id)}')">
+                        <div class="card-top">
+                            <div class="card-title-wrap">
+                                <div class="card-name">${escapeHtml(title)}</div>
+                                <div class="card-sub">${escapeHtml(sub)}</div>
+                            </div>
+                            <div class="aqi-box" style="background:${badge.bg}; color:${badge.fg};">
+                                <span class="aqi-num">${s.latest_aqi != null ? Math.round(s.latest_aqi) : '--'}</span>
+                                <span class="aqi-lbl">AQI</span>
+                            </div>
+                        </div>
+
+                        <div class="metrics-row">
+                            <div class="metric-chip">
+                                <div class="metric-k">PM2.5</div>
+                                <div class="metric-v">${s.latest_pm25 != null ? s.latest_pm25.toFixed(1) : '--'} µg/m³</div>
+                            </div>
+                            <div class="metric-chip">
+                                <div class="metric-k">PM10</div>
+                                <div class="metric-v">${s.latest_pm10 != null ? s.latest_pm10.toFixed(1) : '--'} µg/m³</div>
+                            </div>
+                            <div class="metric-chip">
+                                <div class="metric-k">Temp</div>
+                                <div class="metric-v">${s.latest_temp != null ? s.latest_temp.toFixed(1) + ' °C' : '--'}</div>
+                            </div>
+                            <div class="metric-chip">
+                                <div class="metric-k">Humidity</div>
+                                <div class="metric-v">${s.latest_hum != null ? s.latest_hum.toFixed(0) + ' %' : '--'}</div>
+                            </div>
+                            <div class="metric-chip">
+                                <div class="metric-k">Pressure</div>
+                                <div class="metric-v">${s.latest_press ? Math.round(s.latest_press) + ' hPa' : '--'}</div>
+                            </div>
+                            <div class="metric-chip">
+                                <div class="metric-k">PM1.0</div>
+                                <div class="metric-v">${s.latest_pm1 != null ? s.latest_pm1.toFixed(1) : '--'} µg/m³</div>
+                            </div>
+                        </div>
+
+                        <div class="card-footer">
+                            <span class="status-tag">
+                                <span class="dot ${online ? 'online' : ''}"></span>
+                                ${online ? 'Online' : 'Idle'} • ${formatRelativeTime(s.last_seen)}
+                            </span>
+                            <div class="card-actions">
+                                <button class="rename-btn" onclick="openRenameModal(event, '${escapeHtml(s.sensor_id)}')">Rename</button>
+                                <span class="open-hint">${isSelected ? 'Viewing →' : 'Open →'}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        document.getElementById('rename-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') saveRename();
+            if (e.key === 'Escape') closeRenameModal();
+        });
+
+        updatePrivacyButton();
+        loadSensors();
+        setInterval(loadSensors, 15000);
+    </script>
+    <script src="titlebar.js"></script>
+</body>
+</html>
