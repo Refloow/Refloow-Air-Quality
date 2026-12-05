@@ -17,11 +17,11 @@
 > If you find this tool useful, leave a ⭐ to support my work (it's free) and helps others discover the software.
 
 <p align="left">
-   <a href="https://apps.microsoft.com/detail/9nflpq45j84v">
+   <a href="https://apps.microsoft.com/detail/9p1d0qhzb1tp">
     <img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get it from Microsoft" height="45" />
   </a> 
  
- <a href="https://snapcraft.io/refloow-photo-studio">
+ <a href="https://snapcraft.io/refloow-air-quality">
     <img src="https://snapcraft.io/static/images/badges/en/snap-store-black.svg" alt="Get it from the Snap Store" height="45" />
   </a>
 </p> 
