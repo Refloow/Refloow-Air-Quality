@@ -127,7 +127,7 @@
         "snap"
       ],
       "category": "Utility",
-      "maintainer": "Veljko Vuckovic <legal@refloow.com>",
+      "maintainer": "Veljko Vuckovic <contact@refloow.com>",
       "description": "Local-first desktop air quality monitor and telemetry hub for Sensor.Community & DIY sensors."
     },
     "snap": {
