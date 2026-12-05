@@ -16,6 +16,26 @@
 >
 > If you find this tool useful, leave a ⭐ to support my work (it's free) and helps others discover the software.
 
+<p align="left">
+   <a href="https://apps.microsoft.com/detail/9nflpq45j84v">
+    <img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get it from Microsoft" height="45" />
+  </a> 
+ 
+ <a href="https://snapcraft.io/refloow-photo-studio">
+    <img src="https://snapcraft.io/static/images/badges/en/snap-store-black.svg" alt="Get it from the Snap Store" height="45" />
+  </a>
+</p> 
+
+<img width="1913" height="1027" alt="Refloow Air Quality Sensor Dashboard" src="https://github.com/user-attachments/assets/b3fd843b-5c52-424d-9c4c-50970268daca" />
+
+---
+
+| All-Time Data Overview (Calendar & Summary KPIs) | All-Time Data Overview (AQI & Climate Distributions) |
+| :---: | :---: |
+| <img width="1917" height="1028" alt="All-Time Data Overview Calendar" src="https://github.com/user-attachments/assets/d6806d44-c26b-4c41-8552-521be3d24781" /> | <img width="1905" height="997" alt="All-Time Data Overview Distributions" src="https://github.com/user-attachments/assets/985bc45b-d15a-4144-ab0a-b9706508e65a" /> |
+| **All-Time Data Overview (Monthly Trends & Records)** | **Local Air Quality View (No Hardware Required)** |
+| <img width="1902" height="1013" alt="All-Time Data Overview Trends and Records" src="https://github.com/user-attachments/assets/8adc46e2-4b91-4ee6-96b4-885e473333b0" /> | <img width="1916" height="1025" alt="Local Air Quality View" src="https://github.com/user-attachments/assets/5d9771f9-0a0b-4eaf-a09a-78f3f1648ad9" /> |
+
 ## 🚀 Key Features and Showcase
 
 * **Plug-and-Play Local Telemetry Hub:** Runs an embedded Express + SQLite server on your local network (`port 5000`) to capture and store raw sensor readings permanently, with no Raspberry Pi, InfluxDB, or Grafana configuration required.
@@ -27,16 +47,6 @@
 * **Local Air Quality Mode (No Hardware Required):** Switch seamlessly from the titlebar to check live outdoor air pollution using nearby **Sensor.Community** stations and **MET Norway** weather, complete with offline city search, direct `lat, lon` lookup, nearby station AQI tiles, and plain-English health guidance.
 * **Always-On Background Capture:** Minimizes quietly to the system tray when closed so data capture never stops, supports **Start with Windows**, enforces a single-instance lock, and bundles **Chart.js** offline with zero CDN dependencies.
 * **Multi-System Support:** Built with Electron for Windows, Linux, and macOS, with built-in GitHub auto-updates (automatically disabled on Microsoft Store builds).
-
-<img width="1913" height="1027" alt="Refloow Air Quality Sensor Dashboard" src="https://github.com/user-attachments/assets/b3fd843b-5c52-424d-9c4c-50970268daca" />
-
----
-
-| All-Time Data Overview (Calendar & Summary KPIs) | All-Time Data Overview (AQI & Climate Distributions) |
-| :---: | :---: |
-| <img width="1917" height="1028" alt="All-Time Data Overview Calendar" src="https://github.com/user-attachments/assets/d6806d44-c26b-4c41-8552-521be3d24781" /> | <img width="1905" height="997" alt="All-Time Data Overview Distributions" src="https://github.com/user-attachments/assets/985bc45b-d15a-4144-ab0a-b9706508e65a" /> |
-| **All-Time Data Overview (Monthly Trends & Records)** | **Local Air Quality View (No Hardware Required)** |
-| <img width="1902" height="1013" alt="All-Time Data Overview Trends and Records" src="https://github.com/user-attachments/assets/8adc46e2-4b91-4ee6-96b4-885e473333b0" /> | <img width="1916" height="1025" alt="Local Air Quality View" src="https://github.com/user-attachments/assets/5d9771f9-0a0b-4eaf-a09a-78f3f1648ad9" /> |
 
 > [!IMPORTANT]
 > ## Note on File Headers & AI Defense
