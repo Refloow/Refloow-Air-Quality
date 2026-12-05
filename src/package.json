@@ -1,1 +1,158 @@
-
+{
+  "name": "refloow-air-quality",
+  "version": "1.0.1",
+  "description": "Local-first desktop air quality hub for Sensor.Community (airRohr) and DIY sensors, plus live local city air pollution monitoring.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "package": "electron-builder --win --publish never",
+    "package:mac": "electron-builder --mac --publish never",
+    "package:linux": "electron-builder --linux --publish never"
+  },
+  "author": "Veljko Vuckovic",
+  "license": "AGPL-3.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Refloow/Refloow-Air-Quality.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Refloow/Refloow-Air-Quality/issues"
+  },
+  "homepage": "https://github.com/Refloow/Refloow-Air-Quality#readme",
+  "keywords": [
+    "air-quality",
+    "air-pollution",
+    "aqi",
+    "pm25",
+    "pm10",
+    "sensor-community",
+    "airrohr",
+    "sensors",
+    "dashboard",
+    "electron"
+  ],
+  "dependencies": {
+    "electron-updater": "6.8.3",
+    "express": "^5.2.1",
+    "sqlite3": "^6.0.1"
+  },
+  "devDependencies": {
+    "electron": "40.4.0",
+    "electron-builder": "26.7.0"
+  },
+  "build": {
+    "appId": "com.refloow.airquality",
+    "productName": "Refloow Air Quality",
+    "copyright": "Copyright © Refloow",
+    "asar": true,
+    "asarUnpack": [
+      "node_modules/sqlite3/**",
+      "**/*.node"
+    ],
+    "extraResources": [
+      {
+        "from": "build",
+        "to": "build",
+        "filter": [
+          "*.ico",
+          "*.png"
+        ]
+      }
+    ],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableCookieEncryption": true,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": false,
+      "onlyLoadAppFromAsar": true,
+      "grantFileProtocolExtraPrivileges": true
+    },
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "**/*",
+      "!**/*.ts",
+      "!npm-debug.log*",
+      "!**/.git",
+      "!**/.vscode",
+      "!**/.idea",
+      "!**/*.map",
+      "!*.db",
+      "!*.db.*",
+      "!*.bak",
+      "!recalculate_aqi.js",
+      "!inject_test_sensor.js",
+      "!node_modules/.bin/**/*",
+      "!node_modules/electron/**/*",
+      "!dist/electron/**/*.js"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "appx",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "appx": {
+      "identityName": "Refloow.RefloowAirQuality",
+      "publisher": "CN=8281F212-0778-4AAA-A785-4B72BFF348A9",
+      "publisherDisplayName": "Refloow",
+      "applicationId": "RefloowAirQuality",
+      "backgroundColor": "#0d0d0f"
+    },
+    "mac": {
+      "icon": "img/iconMAC.png",
+      "target": [
+        "dmg",
+        "zip"
+      ]
+    },
+    "linux": {
+      "icon": "build/refloow-airquality-logo.png",
+      "target": [
+        "AppImage",
+        "deb",
+        "snap"
+      ],
+      "category": "Utility",
+      "maintainer": "Veljko Vuckovic <legal@refloow.com>",
+      "description": "Local-first desktop air quality monitor and telemetry hub for Sensor.Community & DIY sensors."
+    },
+    "snap": {
+      "summary": "Local-first air quality monitor and telemetry hub for DIY & community sensors",
+      "description": "Refloow™ Air Quality is an open-source desktop telemetry hub for Sensor.Community (airRohr) and DIY air quality sensors. Capture, save locally, and visualize multi-sensor PM1/PM2.5/PM10, AQI, temperature, humidity, and pressure history in live dashboards, all-time calendars, and CSV exports, or check live city air pollution from nearby outdoor stations with no hardware required.",
+      "confinement": "strict",
+      "plugs": [
+        "default",
+        "network-bind"
+      ]
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "Refloow",
+      "repo": "Refloow-Air-Quality"
+    },
+    "npmRebuild": false,
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerIcon": "build/icon.ico",
+      "shortcutName": "Refloow Air Quality",
+      "createDesktopShortcut": true,
+      "perMachine": false,
+      "uninstallDisplayName": "Refloow Air Quality"
+    }
+  }
+}
