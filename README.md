@@ -12,7 +12,7 @@
 ---
 
 > [!IMPORTANT]
-> You can get the software via GitHub Releases.
+> You can get the software via GitHub Releases, microsoft store or linux snap store
 >
 > If you find this tool useful, leave a ⭐ to support my work (it's free) and helps others discover the software.
 
