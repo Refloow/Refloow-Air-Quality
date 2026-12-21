@@ -4,6 +4,9 @@
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
 [![Node.js Version](https://img.shields.io/badge/node-%3E%3D%2022.22.1-brightgreen)](https://nodejs.org/)
 [![Version](https://img.shields.io/badge/version-1.0.1-orange)](https://github.com/Refloow/Refloow-Air-Quality)
+    <a href="https://discord.gg/XxvjjPs" target="_blank">
+  <img src="https://img.shields.io/discord/690327113039085600" alt="Support">
+  </a>
 
 **Refloow™ Air Quality** is a local-first, open-source desktop application designed for **Sensor.Community** (airRohr) station owners, independent DIY sensor builders, and everyday users who want clear, accurate insight into the air they breathe. Hosted directly on your local network, it captures and archives broadcasts from one or multiple air quality sensors into a local SQLite database, delivering real-time telemetry, deep all-time historical analytics, and a dedicated **Local Air Quality** view for checking live outdoor stations in any city without needing hardware. Fully local & private, no cloud logins, no ads, and no telemetry tracking.
 
